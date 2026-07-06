@@ -30,6 +30,7 @@ export function registrarComandos(bot: Bot) {
       '*Publicar no canal*',
       '🗣 */falar <texto>* — publica a mensagem no canal em nome do bot (Markdown suportado).',
       '🎲 */sugerir* — publica um conto aleatório no canal. Com texto (*/sugerir <título>*) busca um conto específico pra escolher e publicar.',
+      '💬 */grupo* — publica no canal o convite para o grupo, com botão do link.',
       '',
       '*Mensagem no privado de todos*',
       '📣 */avisar* — responda a uma mensagem com este comando para enviá-la no privado de todos os usuários (com confirmação antes de disparar). _Só o admin._',
