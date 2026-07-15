@@ -37,8 +37,14 @@ async function abrirNo(ctx: any, nodeId: string) {
 
   // Container → lista os filhos.
   const filhos = await getFilhos(nodeId)
+  // Fixa qualquer nó de "Introdução" como primeiro botão da lista.
+  const ehIntroducao = (f: any) => /introdu[çc][ãa]o/i.test(f.title)
+  const ordenados = [
+    ...filhos.filter(ehIntroducao),
+    ...filhos.filter((f) => !ehIntroducao(f)),
+  ]
   const kb = new InlineKeyboard()
-  for (const f of filhos) {
+  for (const f of ordenados) {
     kb.text(f.title, `nav:${f.id}`).row()
   }
   if (no.parentId) kb.text('⬅️ Voltar', `nav:${no.parentId}`).row()
