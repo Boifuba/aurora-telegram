@@ -22,7 +22,7 @@ O conteúdo vem do mesmo banco Supabase usado pelo site ([princesadevassa.com.br
 - **`/falar <texto>`** — publica a mensagem no canal em nome do bot (Markdown suportado).
 - **`/sugerir [título]`** — publica um conto no canal (aleatório, ou busca por título para escolher). Também roda **automaticamente todo dia às 20h** (horário de São Paulo).
 - **`/grupo`** — publica no canal o convite para o grupo, com botão do link (e apaga o repasse automático do post que cai no grupo de discussão).
-- **`/botao`** — responda a uma mensagem para publicá-la no canal com os botões "Ler no Telegram" / "Ler no Site" (só admin).
+- **`/botao [texto](link)`** — responda a uma mensagem para publicá-la no canal com botões. Sem argumento usa os padrões "Ler no Telegram" / "Ler no Site"; com um ou mais `[texto](link)` usa somente os botões informados (só admin).
 - **`/avisar`** — responda a uma mensagem para enviá-la no privado de **todos** os usuários registrados, com confirmação antes do disparo e throttle para respeitar o limite do Telegram (só admin).
 
 ## Arquitetura

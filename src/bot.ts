@@ -13,6 +13,7 @@ import { registrarAvisar } from './handlers/avisar.js'
 import { registrarGrupo } from './handlers/grupo.js'
 import { registrarBotao } from './handlers/botao.js'
 import { registrarUsuario } from './lib/usuarios.js'
+import { configurarMenu } from './lib/menu.js'
 
 const bot = new Bot(process.env.BOT_TOKEN!)
 
@@ -38,6 +39,8 @@ registrarPainel(bot)
 registrarAvisar(bot)
 registrarGrupo(bot)
 registrarBotao(bot)
+
+configurarMenu(bot)
 
 // Botão de início (volta ao menu principal — reenvia os dois sets)
 bot.callbackQuery('inicio', async (ctx) => {
