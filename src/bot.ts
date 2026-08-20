@@ -10,6 +10,8 @@ import { registrarDivulgacao } from './handlers/divulgacao.js'
 import { registrarComandos } from './handlers/comandos.js'
 import { registrarPainel } from './handlers/painel.js'
 import { registrarAvisar } from './handlers/avisar.js'
+import { registrarAvisos } from './handlers/avisos.js'
+import { registrarNovidade } from './handlers/novidade.js'
 import { registrarGrupo } from './handlers/grupo.js'
 import { registrarBotao } from './handlers/botao.js'
 import { registrarUsuario } from './lib/usuarios.js'
@@ -37,6 +39,8 @@ registrarDivulgacao(bot)
 registrarComandos(bot)
 registrarPainel(bot)
 registrarAvisar(bot)
+registrarAvisos(bot)
+registrarNovidade(bot)
 registrarGrupo(bot)
 registrarBotao(bot)
 

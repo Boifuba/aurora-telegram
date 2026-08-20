@@ -1,44 +1,18 @@
-import { Bot, InlineKeyboard, GrammyError } from 'grammy'
-import { supabase } from '../lib/supabase.js'
+import { Bot, InlineKeyboard } from 'grammy'
+import {
+  DELAY_MS,
+  broadcastRodando,
+  contarAtivos,
+  contarOptOut,
+  dispararParaTodos,
+} from '../lib/broadcast.js'
+import { comOptOut } from './avisos.js'
 
 const ADMIN_USER_ID = parseInt(process.env.ADMIN_USER_ID ?? '0', 10)
 
-// Throttle de envio: ~20 msg/s para respeitar o limite de broadcast do Telegram.
-const DELAY_MS = 50
-const PAGINA = 1000
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
-
-// Broadcast aguardando confirmação, chaveado pelo admin.
+// Broadcast aguardando confirmacao, chaveado pelo admin.
 type Pendente = { fromChatId: number; messageId: number }
 const pendentes = new Map<number, Pendente>()
-
-// Copia a mensagem para um usuário, tratando o flood limit (429) com uma
-// nova tentativa após o tempo pedido pelo Telegram.
-async function copiarParaUsuario(
-  bot: Bot,
-  userId: number,
-  pend: Pendente,
-): Promise<'ok' | 'bloqueado' | 'falha'> {
-  for (let tentativa = 0; tentativa < 2; tentativa++) {
-    try {
-      await bot.api.copyMessage(userId, pend.fromChatId, pend.messageId)
-      return 'ok'
-    } catch (err) {
-      if (err instanceof GrammyError) {
-        // Usuário bloqueou o bot ou desativou a conta.
-        if (err.error_code === 403) return 'bloqueado'
-        // Flood limit: espera o tempo pedido e tenta de novo uma vez.
-        if (err.error_code === 429) {
-          const espera = (err.parameters?.retry_after ?? 1) * 1000
-          await sleep(espera)
-          continue
-        }
-      }
-      return 'falha'
-    }
-  }
-  return 'falha'
-}
 
 export function registrarAvisar(bot: Bot) {
   // /avisar — admin responde a uma mensagem para enviá-la a todos os usuários.
@@ -52,13 +26,19 @@ export function registrarAvisar(bot: Bot) {
       return
     }
 
-    const { count, error } = await supabase
-      .from('usuarios')
-      .select('user_id', { count: 'exact', head: true })
-      .eq('ativo', true)
+    if (broadcastRodando()) {
+      await ctx.reply('⏳ Já tem um disparo rodando. Espere ele terminar.')
+      return
+    }
 
-    if (error) {
-      await ctx.reply(`❌ Erro ao contar usuários: ${error.message}`)
+    let total: number
+    let foraDaLista: number
+    try {
+      total = await contarAtivos()
+      foraDaLista = await contarOptOut()
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'desconhecido'
+      await ctx.reply(`❌ Erro ao contar usuários: ${msg}`)
       return
     }
 
@@ -69,7 +49,15 @@ export function registrarAvisar(bot: Bot) {
       .text('❌ Cancelar', 'avisar_cancelar')
 
     await ctx.reply(
-      `📣 Vou enviar a mensagem que você respondeu para *${count ?? 0}* usuário(s).\n\nConfirmar?`,
+      [
+        `📣 Vou enviar a mensagem que você respondeu para *${total}* usuário(s).`,
+        `🔕 Fora da lista por opção: *${foraDaLista}*`,
+        `⏱ Tempo estimado: ~${Math.ceil((total * DELAY_MS) / 1000)}s`,
+        '',
+        '_Vai com o botão de sair dos avisos colado._',
+        '',
+        'Confirmar?',
+      ].join('\n'),
       { parse_mode: 'Markdown', reply_markup: kb },
     )
   })
@@ -97,49 +85,41 @@ export function registrarAvisar(bot: Bot) {
     }
     pendentes.delete(ctx.from.id)
     await ctx.answerCallbackQuery()
-    await ctx.editMessageText('🚀 Enviando... isso pode levar alguns minutos.')
+    const total = await contarAtivos().catch(() => 0)
+    await ctx.editMessageText(`🚀 Enviando... 0/${total}`)
 
-    let enviados = 0
-    let bloqueados = 0
-    let falhas = 0
+    // Toda mensagem de broadcast leva a saída fácil: sair da lista custa uma
+    // linha, bloquear o bot custa a pessoa inteira (e a reputação no Telegram).
+    const teclado = comOptOut()
 
-    // Paginação por cursor (user_id) — robusta mesmo marcando inativos durante o envio.
-    let ultimoId = 0
-    for (;;) {
-      const { data, error } = await supabase
-        .from('usuarios')
-        .select('user_id')
-        .eq('ativo', true)
-        .gt('user_id', ultimoId)
-        .order('user_id', { ascending: true })
-        .limit(PAGINA)
+    try {
+      const r = await dispararParaTodos(
+        (userId) =>
+          bot.api.copyMessage(userId, pend.fromChatId, pend.messageId, {
+            reply_markup: teclado,
+          }),
+        async (feitos) => {
+          try {
+            await ctx.editMessageText(`🚀 Enviando... ${feitos}/${total}`)
+          } catch {
+            // Editar é só cosmético; se falhar, o envio continua.
+          }
+        },
+      )
 
-      if (error) {
-        await ctx.reply(`❌ Erro ao buscar usuários: ${error.message}`)
-        break
-      }
-      if (!data?.length) break
-
-      for (const u of data) {
-        const resultado = await copiarParaUsuario(bot, u.user_id, pend)
-        if (resultado === 'ok') enviados++
-        else if (resultado === 'bloqueado') {
-          bloqueados++
-          void supabase.from('usuarios').update({ ativo: false }).eq('user_id', u.user_id)
-        } else falhas++
-        await sleep(DELAY_MS)
-      }
-
-      ultimoId = data[data.length - 1].user_id
-      if (data.length < PAGINA) break
+      await ctx.reply(
+        [
+          '✅ *Broadcast concluído*',
+          '',
+          `📨 Enviados: *${r.enviados}*`,
+          `🚫 Bloquearam o bot: *${r.bloqueados}*`,
+          `❌ Falhas: *${r.falhas}*`,
+        ].join('\n'),
+        { parse_mode: 'Markdown' },
+      )
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'desconhecido'
+      await ctx.reply(`❌ Erro no disparo: ${msg}`)
     }
-
-    await ctx.reply(
-      `✅ *Broadcast concluído*\n\n` +
-        `📨 Enviados: *${enviados}*\n` +
-        `🚫 Bloquearam o bot: *${bloqueados}*\n` +
-        `❌ Falhas: *${falhas}*`,
-      { parse_mode: 'Markdown' },
-    )
   })
 }

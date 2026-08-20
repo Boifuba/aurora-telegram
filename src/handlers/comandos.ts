@@ -31,8 +31,10 @@ export function registrarComandos(bot: Bot) {
       '🗣 */falar <texto>* — publica a mensagem no canal em nome do bot (Markdown suportado).',
       '🎲 */sugerir* — publica um conto aleatório no canal. Com texto (*/sugerir <título>*) busca um conto específico pra escolher e publicar.',
       '💬 */grupo* — publica no canal o convite para o grupo, com botão do link.',
+      '🆕 */novidade* — lista os 5 últimos contos publicados; escolha um e o bot mostra um preview, depois publica no canal.',
       '',
       '*Mensagem no privado de todos*',
+      '🔕 */avisos* — comando dos leitores: liga/desliga os avisos no privado. Todo broadcast já vai com o botão "Não desejo receber mais", que só desliga o aviso — a pessoa continua com o bot normal.',
       '📣 */avisar* — responda a uma mensagem com este comando para enviá-la no privado de todos os usuários (com confirmação antes de disparar). _Só o admin._',
     ].join('\n')
 

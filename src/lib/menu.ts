@@ -9,11 +9,14 @@ const STAFF_USER_ID = 7418132208
 // Comandos que aparecem no botão de menu para todo mundo
 const COMANDOS_PUBLICOS = [
   { command: 'start', description: 'Abrir o menu de leitura' },
+  { command: 'avisos', description: 'Ligar ou desligar avisos no privado' },
 ]
 
 // Comandos que a staff (@rafaella16s2) vê no botão de menu
 const COMANDOS_STAFF = [
+  { command: 'novidade', description: 'Anunciar conto novo' },
   { command: 'start', description: 'Abrir o menu de leitura' },
+  { command: 'avisos', description: 'Ligar ou desligar avisos no privado' },
   { command: 'comandos', description: 'Lista de comandos com explicação' },
   { command: 'painel', description: 'Números gerais do bot e do canal' },
   { command: 'sugerir', description: 'Publicar sugestão de conto no canal' },
