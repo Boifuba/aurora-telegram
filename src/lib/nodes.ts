@@ -34,13 +34,30 @@ function loc(json: any, locale = LOCALE): string {
 
 let cache: { idx: NodeIndex; at: number } | null = null
 
+const COLUNAS_INDICE =
+  'id, parent_id, title, description, image_url, position, published_date, cronological'
+
 async function carregarIndice(): Promise<NodeIndex> {
-  // A RLS da tabela `nodes` já filtra is_draft=false AND is_hidden=false para anon.
-  const { data, error } = await supabase
+  // O bot usa a chave service_role, que IGNORA a RLS. Então rascunhos e ocultos
+  // precisam ser filtrados aqui, explicitamente.
+  let { data, error } = await supabase
     .from('nodes')
-    .select('id, parent_id, title, description, image_url, position, published_date, cronological')
+    .select(COLUNAS_INDICE)
+    .eq('is_draft', false)
+    .eq('is_hidden', false)
     .order('position', { ascending: true })
     .order('created_at', { ascending: true })
+
+  if (error) {
+    // Salvaguarda: se o filtro quebrar (ex.: coluna renomeada), melhor mostrar o
+    // catálogo sem filtro do que deixar o menu vazio. Fica alto no log.
+    console.error('[nodes] ERRO no filtro de rascunho/oculto, carregando SEM filtro:', error.message)
+    ;({ data, error } = await supabase
+      .from('nodes')
+      .select(COLUNAS_INDICE)
+      .order('position', { ascending: true })
+      .order('created_at', { ascending: true }))
+  }
 
   const byId = new Map<string, NodeMeta>()
   const childrenByParent = new Map<string | null, NodeMeta[]>()

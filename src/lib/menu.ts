@@ -1,10 +1,6 @@
 import { Bot } from 'grammy'
 
-const ADMIN_USER_ID = parseInt(process.env.ADMIN_USER_ID ?? '0', 10)
-
-// @rafaella16s2 — mesmo acesso de staff que os handlers já liberam
-// (comandos.ts, painel.ts, divulgacao.ts, grupo.ts), mas sem /falar, /botao e /avisar.
-const STAFF_USER_ID = 7418132208
+import { ADMIN_USER_ID, STAFF_USER_ID } from './auth.js'
 
 // Comandos que aparecem no botão de menu para todo mundo
 const COMANDOS_PUBLICOS = [

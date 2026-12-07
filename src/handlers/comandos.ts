@@ -1,16 +1,5 @@
 import { Bot } from 'grammy'
-
-const ADMIN_USER_ID = parseInt(process.env.ADMIN_USER_ID ?? '0', 10)
-
-// Liberado para o dono (ADMIN_USER_ID) e a @rafaella16s2.
-const USERNAMES_LIBERADOS = ['rafaella16s2']
-
-function autorizado(ctx: any): boolean {
-  const id = ctx.from?.id
-  const username = (ctx.from?.username ?? '').toLowerCase()
-  if (ADMIN_USER_ID && id === ADMIN_USER_ID) return true
-  return USERNAMES_LIBERADOS.includes(username)
-}
+import { autorizado } from '../lib/auth.js'
 
 export function registrarComandos(bot: Bot) {
   // /comandos — lista os comandos do bot com explicação (só no privado)

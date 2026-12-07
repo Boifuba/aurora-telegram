@@ -1,18 +1,8 @@
 import { Bot, InlineKeyboard } from 'grammy'
+import { autorizado } from '../lib/auth.js'
 
-const ADMIN_USER_ID = parseInt(process.env.ADMIN_USER_ID ?? '0', 10)
 const CANAL_ID = process.env.CANAL_ID ?? ''
 const GRUPO_URL = 'https://t.me/PrincesinhaDevassa'
-
-// Liberado para o dono (ADMIN_USER_ID) e a @rafaella16s2.
-const USERNAMES_LIBERADOS = ['rafaella16s2']
-
-function autorizado(ctx: any): boolean {
-  const id = ctx.from?.id
-  const username = (ctx.from?.username ?? '').toLowerCase()
-  if (ADMIN_USER_ID && id === ADMIN_USER_ID) return true
-  return USERNAMES_LIBERADOS.includes(username)
-}
 
 // Posts do canal que o Telegram repassa automaticamente ao grupo de discussão
 // e que devem ser apagados por lá (o convite não faz sentido pra quem já está no grupo).

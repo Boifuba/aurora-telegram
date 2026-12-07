@@ -19,6 +19,17 @@ import { configurarMenu } from './lib/menu.js'
 
 const bot = new Bot(process.env.BOT_TOKEN!)
 
+// Clique duplo num botão tenta editar a mensagem para o mesmo conteúdo e o
+// Telegram responde 400 "message is not modified". Não é erro de verdade:
+// engole aqui para não poluir o log nem derrubar o handler.
+bot.api.config.use(async (prev, method, payload, signal) => {
+  const res = await prev(method, payload, signal)
+  if (!res.ok && res.description?.includes('message is not modified')) {
+    return { ok: true, result: true as any }
+  }
+  return res
+})
+
 // Registra todo usuário que fala com o bot no privado (lista do broadcast).
 // Precisa vir antes dos handlers para capturar qualquer mensagem.
 bot.use(async (ctx, next) => {

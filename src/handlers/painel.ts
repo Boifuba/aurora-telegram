@@ -1,18 +1,8 @@
 import { Bot } from 'grammy'
 import { supabase } from '../lib/supabase.js'
+import { autorizado } from '../lib/auth.js'
 
-const ADMIN_USER_ID = parseInt(process.env.ADMIN_USER_ID ?? '0', 10)
 const CANAL_ID = process.env.CANAL_ID ?? ''
-
-// Liberado para o dono (ADMIN_USER_ID) e a @rafaella16s2.
-const USERNAMES_LIBERADOS = ['rafaella16s2']
-
-function autorizado(ctx: any): boolean {
-  const id = ctx.from?.id
-  const username = (ctx.from?.username ?? '').toLowerCase()
-  if (ADMIN_USER_ID && id === ADMIN_USER_ID) return true
-  return USERNAMES_LIBERADOS.includes(username)
-}
 
 // São Paulo é UTC-3 fixo (sem horário de verão desde 2019).
 const TZ_OFFSET_MS = 3 * 60 * 60 * 1000
@@ -79,12 +69,24 @@ export function registrarPainel(bot: Bot) {
       contarLeituras(),
     ])
 
-    // Leitores únicos (dedup pelo user_id)
-    const { data: linhasLeitores } = await supabase
-      .from('leituras')
-      .select('user_id')
-      .range(0, 99999)
-    const leitoresUnicos = new Set((linhasLeitores ?? []).map((l) => l.user_id)).size
+    // Leitores únicos (dedup pelo user_id). O Supabase devolve no máximo 1000
+    // linhas por consulta, então pagina até acabar.
+    const leitores = new Set<number>()
+    const PAGINA = 1000
+    for (let inicio = 0; ; inicio += PAGINA) {
+      const { data, error } = await supabase
+        .from('leituras')
+        .select('user_id')
+        .order('criado_em', { ascending: true })
+        .range(inicio, inicio + PAGINA - 1)
+      if (error) {
+        console.error('[painel] erro ao contar leitores:', error.message)
+        break
+      }
+      for (const l of data ?? []) leitores.add(l.user_id)
+      if (!data || data.length < PAGINA) break
+    }
+    const leitoresUnicos = leitores.size
 
     const ativos = (totalUsuarios ?? 0) - (bloqueados ?? 0)
 

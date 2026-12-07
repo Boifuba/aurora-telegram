@@ -9,24 +9,13 @@ import {
   contarOptOut,
   dispararParaTodos,
 } from '../lib/broadcast.js'
+import { autorizado } from '../lib/auth.js'
 
-const ADMIN_USER_ID = parseInt(process.env.ADMIN_USER_ID ?? '0', 10)
 const CANAL_ID = process.env.CANAL_ID ?? ''
 const QUANTIDADE = 5
 // Preview velho não dispara: evita anunciar por engano ao rolar a conversa
 // para cima e esbarrar no botão de ontem.
 const VALIDADE_S = 10 * 60
-
-// Liberado para o dono (ADMIN_USER_ID) e a @rafaella16s2 — mesmo critério do
-// /sugerir, valendo para os dois destinos (canal e privado).
-const USERNAMES_LIBERADOS = ['rafaella16s2']
-
-function autorizado(ctx: any): boolean {
-  const id = ctx.from?.id
-  const username = (ctx.from?.username ?? '').toLowerCase()
-  if (ADMIN_USER_ID && id === ADMIN_USER_ID) return true
-  return USERNAMES_LIBERADOS.includes(username)
-}
 
 const truncar = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + '…' : s)
 
@@ -275,6 +264,9 @@ export function registrarNovidade(bot: Bot) {
     const chatId = ctx.chat!.id
     await ctx.answerCallbackQuery('Disparando...')
 
+    // Segundo plano, sem await: o polling do grammY processa uma atualização por
+    // vez, e esperar o disparo aqui travaria o bot pra todo mundo durante minutos.
+    void (async () => {
     try {
       const no = await getNo(idDoCallback(ctx.callbackQuery.data!, 'nov_privado_'))
       if (!no) throw new Error('Conto não encontrado')
@@ -359,7 +351,8 @@ export function registrarNovidade(bot: Bot) {
       )
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'desconhecido'
-      await ctx.api.sendMessage(chatId, `❌ Erro no disparo: ${msg}`)
+      await ctx.api.sendMessage(chatId, `❌ Erro no disparo: ${msg}`).catch(() => {})
     }
+    })()
   })
 }

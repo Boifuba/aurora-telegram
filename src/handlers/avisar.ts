@@ -92,6 +92,10 @@ export function registrarAvisar(bot: Bot) {
     // linha, bloquear o bot custa a pessoa inteira (e a reputação no Telegram).
     const teclado = comOptOut()
 
+    // Roda em segundo plano, sem await: o polling do grammY processa uma
+    // atualização por vez, e esperar o disparo aqui travaria o bot pra todo mundo
+    // durante minutos (inclusive o botão de sair dos avisos).
+    void (async () => {
     try {
       const r = await dispararParaTodos(
         (userId) =>
@@ -119,7 +123,8 @@ export function registrarAvisar(bot: Bot) {
       )
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'desconhecido'
-      await ctx.reply(`❌ Erro no disparo: ${msg}`)
+      await ctx.reply(`❌ Erro no disparo: ${msg}`).catch(() => {})
     }
+    })()
   })
 }

@@ -1,8 +1,8 @@
 import { Bot, InlineKeyboard } from 'grammy'
 import { getFolhasPublicadas, getNo, type NodeMeta } from '../lib/nodes.js'
 import { BOT_USERNAME } from './start.js'
+import { autorizado } from '../lib/auth.js'
 
-const ADMIN_USER_ID = parseInt(process.env.ADMIN_USER_ID ?? '0', 10)
 const CANAL_ID = process.env.CANAL_ID ?? ''
 const HORA_AGENDADA = 20 // 20h, horário de São Paulo
 const UM_DIA_MS = 24 * 60 * 60 * 1000
@@ -19,16 +19,6 @@ function msAteProximoHorario(): number {
   alvo.setHours(HORA_AGENDADA, 0, 0, 0)
   if (alvo <= agoraSP) alvo.setDate(alvo.getDate() + 1)
   return alvo.getTime() - agoraSP.getTime()
-}
-
-// Liberado para o dono (ADMIN_USER_ID) e a @rafaella16s2.
-const USERNAMES_LIBERADOS = ['rafaella16s2']
-
-function autorizado(ctx: any): boolean {
-  const id = ctx.from?.id
-  const username = (ctx.from?.username ?? '').toLowerCase()
-  if (ADMIN_USER_ID && id === ADMIN_USER_ID) return true
-  return USERNAMES_LIBERADOS.includes(username)
 }
 
 // Normaliza para busca: sem acento, minúsculo.
